@@ -1,5 +1,5 @@
 # Owner-upgrade app on Fly. Replace the app name below (it must be unique on Fly) before you launch.
-app = 'CHANGE-ME-owner-upgrade'
+app = 'owner-upgrade-hub-4821'
 primary_region = 'iad'
 
 [build]

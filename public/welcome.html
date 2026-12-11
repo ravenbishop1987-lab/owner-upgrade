@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Welcome</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;background:#110a0a;color:#fff;line-height:1.55;min-height:100vh}
+.top{background:#fff;color:#111;padding:14px 32px;font-weight:700;font-size:14px}
+.stage{display:flex;justify-content:center;padding:56px 18px}
+.card{width:min(640px,100%);text-align:center;border:1px solid #7a2420;border-radius:22px;padding:48px 40px;background:linear-gradient(135deg,#2a1010,#141010)}
+.eb{letter-spacing:.06em;text-transform:uppercase;font-size:14px;color:#e8d8d8;margin-bottom:12px}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.12;margin:0 0 16px}
+.sub{color:#e6d3d3;font-size:17px;margin:0 auto 24px;max-width:500px}
+.tick{width:64px;height:64px;border-radius:50%;background:#1a7f4b;display:grid;place-items:center;font-size:34px;margin:0 auto 18px}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid #5a3030;border-top-color:#d9473f;margin:0 auto 18px;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+.btn{display:inline-block;border:0;cursor:pointer;background:linear-gradient(#d9473f,#a8231d);color:#fff!important;text-decoration:none;font:inherit;font-weight:800;font-size:18px;padding:16px 28px;border-radius:12px;margin:6px}
+.list{text-align:left;max-width:420px;margin:0 auto 24px;color:#f1e2e2}.list li{margin:6px 0}
+.fine{font-size:13px;color:#c9aaaa;margin-top:22px}
+[hidden]{display:none!important}
+</style></head><body>
+<div class="top">Owner Upgrade</div>
+<div class="stage"><div class="card" id="c" aria-live="polite">
+ <div class="spin" id="spin" aria-hidden="true"></div>
+ <div class="tick" id="tick" hidden aria-hidden="true">✓</div>
+ <div class="eb" id="eb">One moment</div>
+ <h1 id="h">Checking your plan…</h1>
+ <p class="sub" id="p">Thanks for joining. We are checking your payment now. This usually takes less than a minute.</p>
+ <ul class="list" id="list" hidden>
+  <li>Your own links and payment buttons</li><li>Your leads, stats and commissions</li><li>All the training and products, plus fresh monthly lessons</li>
+ </ul>
+ <div id="act"></div>
+ <p class="fine" id="fine">Your account opens by itself once the payment is confirmed. Nobody has to approve it.</p>
+</div></div>
+<script src="/welcome.js"></script>
+</body></html>

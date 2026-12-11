@@ -1,0 +1,10 @@
+.git
+*.bak*
+admin-password.txt
+*.json
+!public/**
+avatars
+*.log
+start-owner-upgrade.bat
+node_modules
+.env

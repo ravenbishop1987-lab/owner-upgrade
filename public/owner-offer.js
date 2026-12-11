@@ -1,0 +1,107 @@
+// Renders the Owner upgrade sales page from the saved offer.
+(async()=>{const el=(t,x)=>{const e=document.createElement(t);e.textContent=x;return e};
+try{
+ const REF=new URLSearchParams(location.search).get('ref')||'';const STARTER=document.body.dataset.plan==='starter';const r=await fetch(STARTER?'/api/starter?ref='+encodeURIComponent(REF):'/api/offer?ref='+encodeURIComponent(REF)+'&pay='+encodeURIComponent(new URLSearchParams(location.search).get('pay')||''));const d=await r.json();if(!d.ok)throw Error(d.error||'Offer unavailable');
+ const o=STARTER?{...d.offer,headline:d.offer.starterHeadline,subheadline:d.offer.starterSub,benefits:d.offer.starterItems,price:d.amount+' one-time',joinText:'Get the starter pack',bonuses:d.offer.starterBonuses,terms:'One-time payment. All sales are final. Results vary and depend on effort. No income is promised or guaranteed.',quick:'Price | '+d.amount+' one time\nDelivery | Opens after your payment is confirmed\nIncludes | Ads, training and downloads\nNext step | Optional upgrade later',steps:'Pay | Pay '+(d.direct?d.sponsorName:'the owner')+' with one of the options.\nConfirm | Send your payment reference and create your free account.\nStart | Your starter pack opens when the payment is confirmed.\nUpgrade | Move up to the full back office whenever you are ready.',fit:'You want ready-made ads you can post today\nYou want simple step-by-step training\nYou want to start small and upgrade later',notFit:'You expect guaranteed income\nYou want something for nothing',faq:'What do I get? | The starter pack: copy-and-paste ads, quick-start training and downloads.\nWhat does it cost? | '+d.amount+', paid once.\nWho do I pay? | '+(d.direct?d.sponsorName+', who invited you.':'The owner.')+'\nIs income guaranteed? | No. Results vary and depend on your effort.\nCan I upgrade later? | Yes. You can upgrade to the full back office from inside your account.'}:d.offer,pays=d.payments||[];const track=t=>{try{fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:t,ref:REF}),keepalive:true});}catch{}};track('offer_view');if(o.enabled===false)throw Error('This offer is not available right now.');
+ const price=o.price||'$129 one-time';
+ const s={...o,price,faq:o.faq||'What does it cost? | '+price+'\nIs income guaranteed? | No.\nHow do I activate? | Submit your payment reference for administrator verification.'};
+ window.renderMasterSales({title:STARTER?'the Starter Pack':'Owner Upgrade',description:o.subheadline,sales:s,link:'#upgrade-action'});
+ document.querySelector('.bar .pr').textContent=STARTER?'Starter pack':'Owner upgrade';if(STARTER)for(const e of document.querySelectorAll('body *'))if(e.children.length===0&&e.textContent.trim()==='the Starter Pack')e.textContent='Starter Pack';
+ // Bonuses: one per line, "Title | image". Image may be an https link or one of the built-in /img/ pictures.
+ {const sec=document.querySelector('.capa-bonuses'),grid=document.querySelector('.builder-bonus-grid');
+  const items=String(o.bonuses||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,6).map(x=>{const [t,...r]=x.split('|');return [t.trim(),r.join('|').trim()]});
+  if(sec&&grid){sec.hidden=!items.length;
+   sec.querySelector('.eb').textContent='Membership bonuses';sec.querySelector('h2').textContent='Bonus Digital Products';sec.querySelector('.hd p').textContent='Explore digital product bonuses covering marketing, traffic, AI and online business.';
+   grid.replaceChildren(...items.map(([t,src])=>{const f=document.createElement('figure');if(/^(https:\/\/|\/img\/[\w.-]+$)/.test(src)){const i=document.createElement('img');i.src=src;i.alt=t;i.loading='lazy';f.append(i);}const c=document.createElement('figcaption');c.textContent=t;f.append(c);return f;}));}}
+ document.querySelector('.micro').textContent=o.terms||'';
+ const skip=document.getElementById('offer-skip');if(skip)skip.closest('nav').remove();
+
+ // ---- Payment popup: step 1 = pay the sponsor, step 2 = confirm and create the account ----
+ const css=document.createElement('style');css.textContent=`
+ #pay-dialog{border:0;border-radius:18px;padding:0;width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;color:#1b1212;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+ #pay-dialog::backdrop{background:rgba(0,0,0,.7)}
+ #pay-dialog .pd{padding:26px 24px 24px;position:relative}
+ #pay-dialog h2{margin:0 0 6px;font-size:24px;color:#1b1212}
+ #pay-dialog p{margin:8px 0;color:#3b2b2b;line-height:1.5}
+ #pay-dialog .pd-step{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#b3261e;margin:0 0 6px}
+ #pay-dialog .pd-x{position:absolute;top:10px;right:12px;border:0;background:none;font-size:28px;line-height:1;cursor:pointer;color:#555;padding:6px 10px}
+ #pay-dialog .pd-methods{display:grid;gap:10px;margin:14px 0}
+ #pay-dialog .pd-m{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid #eadcdc;border-radius:12px;padding:10px 12px}
+ #pay-dialog .pd-m span.h{font-size:14px;color:#5a4646;word-break:break-all}
+ #pay-dialog a.btn{color:#fff!important;text-decoration:none;font-weight:700;padding:10px 16px}
+ #pay-dialog input{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:11px 12px;font:inherit;border:1px solid #cdbcbc;border-radius:10px}
+ #pay-dialog .pd-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+ #pay-dialog .pd-link{background:none;border:0;color:#b3261e;text-decoration:underline;cursor:pointer;font:inherit;padding:6px 2px}
+ #pay-dialog .pd-note{font-size:13px;color:#6b5a5a}`;document.head.append(css);
+ const dlg=document.createElement('dialog');dlg.id='pay-dialog';dlg.setAttribute('aria-labelledby','pd-title');document.body.append(dlg);
+ const inner=()=>{const w=document.createElement('div');w.className='pd';const x=el('button','×');x.type='button';x.className='pd-x';x.setAttribute('aria-label','Close');x.onclick=()=>dlg.close();w.append(x);return w;};
+ const show=n=>{dlg.replaceChildren(n);};
+ const copy=(text,btn)=>{const done=()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy',1500);};try{navigator.clipboard.writeText(text).then(done,done);}catch{done();}};
+
+ const FINAL='All sales are final. This is a digital product and direct payments are not refundable.';
+ const split=!!d.split,total=split?3:2;
+ function methodsBox(list){const box=document.createElement('div');box.className='pd-methods';
+  for(const m of list){const row=document.createElement('div');row.className='pd-m';
+   if(m.url){const a=el('a','Pay with '+m.label);a.href=m.url;a.target='_blank';a.rel='sponsored noopener noreferrer';a.className='btn';a.addEventListener('click',()=>track('pay_click'));const sp=el('span',m.text);sp.className='h';row.append(a,sp);}
+   else{const sp=el('span',m.text);sp.className='h';row.append(el('strong',m.label),sp);const c=el('button','Copy');c.type='button';c.className='btn ghost sm';c.onclick=()=>{copy(m.text,c);track('pay_click');};row.append(c);}
+   box.append(row);}
+  return box;}
+ function payStep(n,title,intro,list,amount,next,nextLabel){
+  const w=inner();{const st=el('p','Step '+n+' of '+total+' — Pay');st.className='pd-step';w.append(st);}
+  const h=el('h2',title);h.id='pd-title';w.append(h);
+  if(amount){const am=el('p',amount);am.style.cssText='font-size:30px;font-weight:800;margin:4px 0;color:#b3261e';w.append(am);}
+  w.append(el('p',intro));
+  if(list.length)w.append(methodsBox(list));else if(o.paymentNote)w.append(el('p',o.paymentNote));
+  const act=document.createElement('div');act.className='pd-actions';
+  const nb=el('button',nextLabel);nb.type='button';nb.className='btn xl';nb.style.color='#fff';nb.onclick=next;act.append(nb);
+  if(n>1){const back=el('button','← Back');back.type='button';back.className='pd-link';back.onclick=stepPay;act.append(back);}
+  w.append(act);{const fn=el('p',FINAL);fn.className='pd-note';fn.style.fontWeight='700';w.append(fn);}if(list.length&&o.paymentNote){const nt=el('p',o.paymentNote);nt.className='pd-note';w.append(nt);}
+  show(w);}
+ function stepStripe(){   // the starter pack is paid by card on Stripe: make the free account first, then go to checkout
+  const w=inner();const st=el('p','Starter pack — '+price);st.className='pd-step';w.append(st);
+  const h=el('h2','Create your account, then pay by card');h.id='pd-title';w.append(h);
+  w.append(el('p','Make your free account first. Then you pay securely on Stripe and your starter pack opens by itself, usually within a minute. Use the same email for both.'));
+  const mk=(ph,type,ac)=>{const i=document.createElement('input');i.placeholder=ph;i.type=type||'text';i.maxLength=200;i.setAttribute('aria-label',ph);if(ac)i.autocomplete=ac;return i;};
+  const name=mk('Your name','text','name'),email=mk('Your email','email','email'),pw=mk('Choose a password (at least 8 characters)','password','new-password');
+  w.append(name,email,pw,el('p',FINAL));const msg=el('p','');msg.setAttribute('role','status');
+  const btn=el('button','Create account and pay '+price.replace(/\s*one-time/i,''));btn.type='button';btn.className='btn xl';btn.style.color='#fff';
+  btn.onclick=async()=>{msg.textContent='';btn.disabled=true;try{
+   const x=await fetch('/api/member/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.value,email:email.value,password:pw.value,ref:REF})});const j=await x.json();if(!j.ok)throw Error(j.error||'Unable to create the account');
+   const u=new URL(d.starterUrl);u.searchParams.set('prefilled_email',email.value.trim().toLowerCase());location.href=u.href;}
+   catch(e){msg.textContent=e.message;btn.disabled=false;}};
+  const act=document.createElement('div');act.className='pd-actions';act.append(btn);w.append(act,msg);show(w);
+ }
+ function stepPay(){
+  if(STARTER&&d.starterUrl)return stepStripe();
+  if(split)return payStep(1,'Pay '+(d.sponsorName||'your sponsor')+' directly','This is the referral payment. It goes straight to the person who invited you. Pay with one of the options, then press next.',d.referralPayments||[],d.referralAmount,stepFee,'I’ve paid — next');
+  payStep(1,STARTER&&d.direct?'Pay '+d.sponsorName+' directly':pays.length?'Pay directly':(STARTER?'Starter pack':'Owner Upgrade')+' — '+price,(o.terms?o.terms+' ':'')+'Pay with one of the options, then come back and press “I’ve paid”.',pays,price,stepConfirm,pays.length?'I’ve paid — next':'Continue');
+ }
+ function stepFee(){payStep(2,'Pay the administration fee','This second payment goes to the owner and covers your account setup. Both payments are needed before your account unlocks.',d.feePayments||[],d.feeAmount,stepConfirm,'I’ve paid — next');}
+ function stepConfirm(){
+  const w=inner();{const st=el('p','Step '+total+' of '+total+' — Confirm');st.className='pd-step';w.append(st);}
+  const h=el('h2','Confirm your payment'+(split?'s':''));h.id='pd-title';w.append(h);
+  w.append(el('p',split?'Create your free account and send both payment references. Your sponsor confirms the referral payment and the owner confirms the fee. You are unlocked automatically when both are confirmed.':'Create your free account so you can follow your request. After '+(STARTER&&d.direct?d.sponsorName:'the owner')+' confirms your payment '+(STARTER?'your starter pack opens.':'your account is unlocked.')));
+  const mk=(ph,type,ac)=>{const i=document.createElement('input');i.placeholder=ph;i.type=type||'text';i.maxLength=200;i.setAttribute('aria-label',ph);if(ac)i.autocomplete=ac;return i;};
+  const name=mk('Your name','text','name'),email=mk('Your email','email','email'),pw=mk('Choose a password (at least 8 characters)','password','new-password'),ref=mk(split?'Reference for the '+d.referralAmount+' payment to '+(d.sponsorName||'your sponsor'):'Payment reference (for example a transaction ID or note)');
+  const fee=split?mk('Reference for the '+d.feeAmount+' administration fee'):null;
+  w.append(name,email,pw,ref);if(fee)w.append(fee);
+  const agree=document.createElement('input');agree.type='checkbox';agree.id='pd-final';agree.style.cssText='display:inline-block;width:auto;margin:3px 8px 0 0';
+  const agl=document.createElement('label');agl.htmlFor='pd-final';agl.textContent='I understand direct payments are final and not refundable.';agl.style.cssText='display:flex;align-items:flex-start;margin:10px 0;font-size:14px;cursor:pointer';agl.prepend(agree);w.append(agl);
+  const msg=el('p','');msg.setAttribute('role','status');
+  const btn=el('button',o.joinText||'Request Owner upgrade');btn.type='button';btn.className='btn xl';btn.style.color='#fff';
+  btn.onclick=async()=>{msg.textContent='';if(!agree.checked){msg.textContent='Please tick the box to confirm.';return;}btn.disabled=true;try{
+   const x=await fetch('/api/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.value,email:email.value,password:pw.value,reference:ref.value,feeReference:fee?fee.value:'',ref:REF,kind:STARTER?'starter':'upgrade',agreeFinal:agree.checked})});const j=await x.json();if(!j.ok)throw Error(j.error||'Unable to send');stepDone();}
+   catch(e){msg.textContent=e.message;btn.disabled=false;}};
+  const back=el('button','← Back');back.type='button';back.className='pd-link';back.onclick=split?stepFee:stepPay;
+  const act=document.createElement('div');act.className='pd-actions';act.append(btn,back);w.append(act,msg);show(w);
+ }
+ function stepDone(){
+  const w=inner();const h=el('h2','Thank you!');h.id='pd-title';w.append(h,el('p',split?'Your account is created and your request was sent. You are unlocked as soon as your sponsor confirms the referral payment and the owner confirms the fee.':'Your account is created and your request was sent. '+(STARTER?'Your starter pack opens':'You will be unlocked')+' once '+(STARTER&&d.direct?d.sponsorName:'the owner')+' confirms your payment.'));
+  const a=el('a','Open your account');a.href='/';a.className='btn xl';a.style.color='#fff';const act=document.createElement('div');act.className='pd-actions';act.append(a);w.append(act);show(w);
+ }
+ const open=e=>{if(e)e.preventDefault();stepPay();if(!dlg.open)dlg.showModal();};
+ dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});
+ for(const a of document.querySelectorAll('a[href="#upgrade-action"]')){a.removeAttribute('rel');a.removeAttribute('target');a.href='#pay';a.addEventListener('click',open);}
+ if(location.hash==='#pay')open();
+}catch(e){document.body.hidden=false;document.body.replaceChildren(el('h1','Owner upgrade unavailable'),el('p',e.message));}
+})();

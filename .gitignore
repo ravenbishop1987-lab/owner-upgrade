@@ -1,0 +1,21 @@
+# Never commit data, secrets or backups. They live on the host's disk and in its secret settings.
+admin-password.txt
+.env
+*.bak*
+*.log
+avatars/
+data/
+members.json
+owner-offer.json
+owner-pay.json
+owner-requests.log
+leads.json
+stats.json
+downloads.json
+training.json
+products.json
+categories.json
+capa-links.json
+sessions.json
+unmatched-payments.json
+monthly-*.json

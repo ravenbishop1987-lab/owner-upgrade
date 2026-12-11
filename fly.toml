@@ -1,0 +1,25 @@
+# Owner-upgrade app on Fly. Replace the app name below (it must be unique on Fly) before you launch.
+app = 'CHANGE-ME-owner-upgrade'
+primary_region = 'iad'
+
+[build]
+
+[env]
+  PORT = '8080'
+  DATA_DIR = '/data'
+
+# The members, commissions and settings live on this small disk. Keep exactly ONE machine: the data is stored in files.
+[mounts]
+  source = 'owner_data'
+  destination = '/data'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'stop'      # sleeps when nobody is using it, so you pay almost nothing
+  auto_start_machines = true       # wakes by itself on the next visit or Stripe message
+  min_machines_running = 0
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '256mb'

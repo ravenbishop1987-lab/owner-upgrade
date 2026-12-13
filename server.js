@@ -39,6 +39,8 @@ const cleanHttps = v => { v = String(v || '').trim().slice(0, 300); if (!v) retu
 // Members cannot rebrand the pages: the owner controls all copy. Members only add their own affiliate link (used by the CAPA overview page).
 const LOCKED = ['price', 'terms', 'paymentNote', 'referralAmount', 'feeAmount', 'starterAmount'];
 const MEMBER_FIELDS = ['affiliateLink'];
+// Wording a member on the paid monthly plan may change on their own copy of the pages. Prices, terms, payment text and amounts stay owner-only.
+const REBRAND_FIELDS = ['headline', 'subheadline', 'joinText', 'salesVideo', 'benefits', 'quick', 'steps', 'fit', 'notFit', 'faq', 'starterHeadline', 'starterSub', 'starterItems', 'captureHeadline', 'captureText'];
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
 const okPw = (pw, m) => { const a = Buffer.from(hashPw(pw, m.salt), 'hex'), b = Buffer.from(m.hash, 'hex'); return a.length === b.length && crypto.timingSafeEqual(a, b); };
 const slug = n => String(n || 'member').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20) || 'member';
@@ -49,6 +51,7 @@ const offerFor = ref => {
   if (!m) return base;
   const out = { ...base };
   for (const f of MEMBER_FIELDS) if (typeof m.offer?.[f] === 'string' && m.offer[f].trim()) out[f] = m.offer[f];
+  if (monthlyOn(m)) for (const f of REBRAND_FIELDS) if (typeof m.offer?.[f] === 'string' && m.offer[f].trim()) out[f] = m.offer[f];
   return out;
 };
 const EMAILRE = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[a-z]{2,24}$/i;
@@ -414,7 +417,7 @@ http.createServer(async (req, res) => {
     }
     // ---- capture page (/free): leads are saved under the member whose link was used, and exported as CSV for their autoresponder ----
     if (p === '/api/capture' && req.method === 'GET') {
-      const ref = url.searchParams.get('ref'), mm = CODE.test(String(ref || '')) ? loadMembers().find(x => x.code === ref && x.unlocked) : null, o = load();
+      const ref = url.searchParams.get('ref'), mm = CODE.test(String(ref || '')) ? loadMembers().find(x => x.code === ref && x.unlocked) : null, o = offerFor(ref);
       return send(res, 200, { ok: true, headline: o.captureHeadline, text: o.captureText, giftTitle: o.captureGiftTitle, hasGift: !!o.captureGiftUrl, host: mm ? mm.name : '', starterRef: mm ? mm.code : '' });
     }
     if (p === '/api/lead' && req.method === 'POST') {
@@ -814,12 +817,14 @@ http.createServer(async (req, res) => {
     }
     if (p === '/api/member/offer') {
       const m = needUnlocked(req, res); if (!m) return;
-      if (req.method === 'GET') return send(res, 200, { ok: true, fields: MEMBER_FIELDS, locked: LOCKED, defaults: load(), mine: m.offer || {}, code: m.code });
+      const rebrand = monthlyOn(m), okFields = [...(capaState(m).status === 'confirmed' ? MEMBER_FIELDS : []), ...(rebrand ? REBRAND_FIELDS : [])];
+      if (req.method === 'GET') return send(res, 200, { ok: true, fields: okFields, rebrand, capaOk: capaState(m).status === 'confirmed', locked: LOCKED, defaults: load(), mine: m.offer || {}, code: m.code });
       if (req.method === 'POST') {
         const b = await body(req), list = loadMembers(), me = list.find(x => x.code === m.code);
-        const cleaned = cleanOffer(b, MEMBER_FIELDS);
+        let cleaned; try { cleaned = cleanOffer(b, [...MEMBER_FIELDS, ...(rebrand ? REBRAND_FIELDS : [])]); } catch (e) { return send(res, 400, { ok: false, error: e.message }); }
         if (String(cleaned.affiliateLink || '').trim() && capaState(me).status !== 'confirmed') return send(res, 403, { ok: false, error: 'Your CAPA referral link unlocks after you join CAPA and your sponsor confirms it. Use the CAPA box on Home.' });
-        me.offer = cleaned; saveMembers(list); return send(res, 200, { ok: true });
+        me.offer = { ...(me.offer || {}), ...cleaned };
+        if (!rebrand) for (const f of REBRAND_FIELDS) if (me.offer[f]) delete me.offer[f]; saveMembers(list); return send(res, 200, { ok: true });
       }
     }
     if (p === '/api/member/requests' && req.method === 'GET') {

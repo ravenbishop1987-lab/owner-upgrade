@@ -466,12 +466,15 @@ async function pagesForm(c,admin){
   c.append(form,h('div',{class:'row'},save,prev,msg));
 }
 PANELS.pages=async c=>{
-  c.append(head(me.role==='admin'?'Default pages':'My links',me.role==='admin'?'The wording on every page. Members can only add their own CAPA affiliate link.':'Copy your links and save your own CAPA affiliate link. The wording on the pages is set by the owner.'));
+  c.append(head(me.role==='admin'?'Default pages':'My links',me.role==='admin'?'The default wording and pictures on every page. Members on the monthly plan can rebrand the wording on their own copy. Prices, terms and payment text stay yours.':'Copy your links, rebrand your pages and save your own CAPA affiliate link.'));
   if(me.role==='member'){try{me.capaStatus=(await api('/api/member/capa')).status;}catch{}}
   const code=me.role==='admin'?null:(await api('/api/member/offer')).code;
   c.append(h('div',{class:'card'},h('h2',{},me.role==='admin'?'Default pages':'Your links — share these'),linkLine('Starter page ($37)',code?'/starter?ref='+code:'/starter'),capaLine(code?'/overview?ref='+code:'/overview'),linkLine('Free sample page',code?'/free?ref='+code:'/free')));
-  if(me.role==='member'&&me.capaStatus!=='confirmed'){
-    c.append(h('div',{class:'card'},h('h2',{},'Your own CAPA link'),h('p',{class:'muted'},'\ud83d\udd12 Locked. You can save your own CAPA affiliate link after you join CAPA and your sponsor confirms it.'),h('button',{type:'button',class:'btn',onclick:()=>goPanel('home')},'Go to the CAPA box on Home')));
+  if(me.role==='member'){
+    const mo=await api('/api/member/offer');
+    if(!mo.capaOk)c.append(h('div',{class:'card'},h('h2',{},'Your own CAPA link'),h('p',{class:'muted'},'\ud83d\udd12 Locked. You can save your own CAPA affiliate link after you join CAPA and your sponsor confirms it.'),h('button',{type:'button',class:'btn',onclick:()=>goPanel('home')},'Go to the CAPA box on Home')));
+    if(!mo.rebrand){const mp=me.monthlyPlan||{};c.append(h('div',{class:'card'},h('h2',{},'Rebrand your pages \u2014 monthly plan'),h('p',{class:'muted'},'Members on the '+(mp.price||'$12/month')+' plan can change the headline, descriptions, steps, questions and video on their own copy of the sales pages. Prices, terms and payment details stay as set by the owner.'),mp.url?h('a',{class:'btn',href:payUrl(mp.url),target:'_blank',rel:'noopener noreferrer'},'Join the monthly plan'):h('p',{class:'muted small'},'Ask the owner how to join the monthly plan.')));}
+    if(mo.fields.length)await pagesForm(c,false);
     return;}
   await pagesForm(c,me.role==='admin');
 };

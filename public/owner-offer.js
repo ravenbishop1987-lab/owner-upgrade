@@ -15,7 +15,7 @@ try{
   const items=String(o.bonuses||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,6).map(x=>{const [t,...r]=x.split('|');return [t.trim(),r.join('|').trim()]});
   if(sec&&grid){sec.hidden=!items.length;
    sec.querySelector('.eb').textContent='Membership bonuses';sec.querySelector('h2').textContent='Bonus Digital Products';sec.querySelector('.hd p').textContent=STARTER?'Six bonuses are included with your Starter Pack.':'Explore digital product bonuses covering marketing, traffic, AI and online business.';
-   grid.replaceChildren(...items.map(([t,src])=>{const f=document.createElement('figure');if(/^(https:\/\/|\/img\/[\w.-]+$|\/pimg\/[\w-]+\.jpg(\?v=\d+)?$)/.test(src)){const i=document.createElement('img');i.src=src;i.alt=t;i.loading='lazy';f.append(i);}const c=document.createElement('figcaption');c.textContent=t;f.append(c);return f;}));}}
+   grid.replaceChildren(...items.map(([t,src])=>{const f=document.createElement('figure');if(/^(https:\/\/|\/img\/[\w.-]+$|\/pimg\/[\w-]+\.jpg(\?v=\d+)?$)/.test(src)){const i=document.createElement('img');i.src=src;i.alt=t;i.loading='lazy';f.append(i);}if(!f.querySelector('img')){const ph=document.createElement('div');ph.textContent=t;ph.style.cssText='aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;padding:14px;background:#180909;color:#fff;font-weight:700;text-align:center';f.append(ph);}const c=document.createElement('figcaption');c.textContent=t;f.append(c);return f;}));}}
  document.querySelector('.micro').textContent=o.terms||'';
  const skip=document.getElementById('offer-skip');if(skip)skip.closest('nav').remove();
 

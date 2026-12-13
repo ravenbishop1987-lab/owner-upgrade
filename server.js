@@ -306,7 +306,7 @@ http.createServer(async (req, res) => {
     }
     if (p === '/api/starter' && req.method === 'GET') {   // public starter page data: pay the sponsor if they have payment buttons, else the owner
       const ref = url.searchParams.get('ref'), sp = splitSponsor(ref), o = offerFor(ref);
-      return send(res, 200, { ok: true, starterUrl: safeUrl(load().starterUrl), offer: o, amount: o.starterAmount, sponsorName: sp ? sp.name : '', direct: !!sp, payments: payList(sp ? sp.pay : readJ(PAYFILE, {})) });
+      return send(res, 200, { ok: true, starterUrl: '', offer: o, amount: o.starterAmount, sponsorName: sp ? sp.name : '', direct: !!sp, payments: payList(sp ? sp.pay : readJ(PAYFILE, {})) });
     }
     if (p === '/api/login' && req.method === 'POST') {
       if (!PASS) return send(res, 503, { ok: false, error: 'Set ADMIN_PASSWORD before starting the server.' });
@@ -356,7 +356,7 @@ http.createServer(async (req, res) => {
     if (p === '/api/member/upgrade' && req.method === 'GET') {
       const m = memberOf(req); if (!m) return send(res, 401, { ok: false, error: 'Please log in.' });
       const sp = splitSponsor(m.sponsor), sp0 = sp, o = load(), ownerPay = readJ(PAYFILE, {});
-      return send(res, 200, { ok: true, starterUrl: safeUrl(o.starterUrl), fullOn: !!o.fullUpgradeOn, unlocked: !!m.unlocked, split: !!sp, sponsor: sp ? sp.name : '', direct: !!sp, price: o.price, referralAmount: o.referralAmount, feeAmount: o.feeAmount, terms: o.terms, paymentNote: o.paymentNote, payments: payList(ownerPay), referralPayments: sp ? payList(sp.pay) : [], feePayments: sp ? payList(ownerPay) : [], starter: !!m.starter, starterAmount: o.starterAmount, starterTo: sp0 ? sp0.name : '', starterPayments: payList(sp0 ? sp0.pay : ownerPay), starterReq: (readRequests().find(x => x.buyer === m.code && x.kind === 'starter') || {}).status || '', mine: readRequests().filter(x => x.buyer === m.code && (x.kind || 'upgrade') === 'upgrade').map(x => ({ at: x.at, reference: x.reference, fee_reference: x.fee_reference, split: !!x.split, referral_ok: !!x.referral_ok, fee_ok: !!x.fee_ok, status: x.status })) });
+      return send(res, 200, { ok: true, starterUrl: '', fullOn: !!o.fullUpgradeOn, unlocked: !!m.unlocked, split: !!sp, sponsor: sp ? sp.name : '', direct: !!sp, price: o.price, referralAmount: o.referralAmount, feeAmount: o.feeAmount, terms: o.terms, paymentNote: o.paymentNote, payments: payList(ownerPay), referralPayments: sp ? payList(sp.pay) : [], feePayments: sp ? payList(ownerPay) : [], starter: !!m.starter, starterAmount: o.starterAmount, starterTo: sp0 ? sp0.name : '', starterPayments: payList(sp0 ? sp0.pay : ownerPay), starterReq: (readRequests().find(x => x.buyer === m.code && x.kind === 'starter') || {}).status || '', mine: readRequests().filter(x => x.buyer === m.code && (x.kind || 'upgrade') === 'upgrade').map(x => ({ at: x.at, reference: x.reference, fee_reference: x.fee_reference, split: !!x.split, referral_ok: !!x.referral_ok, fee_ok: !!x.fee_ok, status: x.status })) });
     }
     if (p === '/api/request-confirm' && req.method === 'POST') {   // referral: the sponsor (or owner). fee: the owner. Buyer unlocks when both are confirmed.
       const adm = isAdmin(req), me = memberOf(req);

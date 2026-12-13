@@ -20,7 +20,6 @@ const FIELDS=[
 ['monthlyHoldDays','Days before a commission can be paid','Protects you from refunds and chargebacks. Default 30.',1],
 ['monthlyPriceCents','Monthly plan price in cents','Used when the payment message has no amount. 1200 = $12.',1],
 ['monthlyUrl','Monthly plan checkout link (https)','Where "Join the $12/month plan" sends members. Leave blank until the plan is set up.',1],
-['starterUrl','Starter pack ($37) Stripe checkout link (https)','Your one-time Stripe Payment Link for the starter pack. When set, members pay by card on Stripe and unlock automatically, and the Cash App / Venmo steps for the starter are replaced. Leave blank to keep the direct-pay steps.',1],
 ['starterCommissionPercent','Starter pack commission (%)','Share of the starter pack paid to the member who referred the buyer (only if they have the full back office). One level only. Default 40.',1],
 ['starterPriceCents','Starter pack price in cents','A Stripe payment below this does not open the starter pack. 3700 = $37.',1],
 ['requireTaxForm','Require a tax form before paying (1 = yes, 0 = no)','When 1, you cannot mark a cash-out paid until you tick "tax form received" for that member.',1],

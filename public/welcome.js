@@ -5,7 +5,7 @@ const link=(text,href,cls)=>{const a=document.createElement('a');a.className=cls
 const PLAN=new URLSearchParams(location.search).get('plan');   // 'starter' or 'pro' (set in each Stripe Payment Link's redirect address)
 const LISTS={
   starter:['Ready-to-post copy-and-paste ads','Quick-start training that shows you what to do','Starter downloads: swipe files and templates to keep'],
-  pro:['Your own links and payment buttons','Your leads, stats and commissions','All the training and products, plus fresh monthly lessons']
+  pro:['Your own links and payment buttons','Your leads and stats','All the training and products, plus fresh monthly lessons']
 };
 const fill=k=>{$('list').replaceChildren(...LISTS[k].map(t=>{const li=document.createElement('li');li.textContent=t;return li;}));$('list').hidden=false;};
 let tries=0;
@@ -29,7 +29,7 @@ async function check(){
       $('act').replaceChildren(link('Open my back office','/#home'));
     }else{
       set('You are in','Welcome, '+first+'!','Your starter pack is open.');
-      $('fine').textContent='You pay once for the starter pack. Want your own links, leads and commissions as well? The optional $12/month plan opens the full back office.';
+      $('fine').textContent='You pay once for the starter pack. Want your own links, leads and stats as well? The optional $12/month plan opens the full back office.';
       $('act').replaceChildren(link('Open my starter pack','/#home'),link('See the full back office','/#upgrade','btn'));
     }
     return;

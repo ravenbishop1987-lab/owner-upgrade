@@ -15,14 +15,9 @@ const link=path=>origin+path;
 const date=s=>new Date(s).toLocaleString();
 
 const FIELDS=[
-['monthlyCommissionPercent','Monthly plan commission (%)','Share of each monthly payment paid to the member who referred the subscriber. One level only. Default 40.',1],
-['monthlyMinPayoutCents','Smallest cash-out in cents','The cash-out button appears when a member has at least this much ready. 1000 = $10.',1],
-['monthlyHoldDays','Days before a commission can be paid','Protects you from refunds and chargebacks. Default 30.',1],
 ['monthlyPriceCents','Monthly plan price in cents','Used when the payment message has no amount. 1200 = $12.',1],
 ['monthlyUrl','Monthly plan checkout link (https)','Where "Join the $12/month plan" sends members. Leave blank until the plan is set up.',1],
-['starterCommissionPercent','Starter pack commission (%)','Share of the starter pack paid to the member who referred the buyer (only if they have the full back office). One level only. Default 40.',1],
 ['starterPriceCents','Starter pack price in cents','A Stripe payment below this does not open the starter pack. 3700 = $37.',1],
-['requireTaxForm','Require a tax form before paying (1 = yes, 0 = no)','When 1, you cannot mark a cash-out paid until you tick "tax form received" for that member.',1],
 ['monthlyPortalUrl','Monthly plan manage/cancel link (https)','Your Stripe customer portal link. Members on the plan get a "Manage or cancel your plan" button that opens it. Leave blank to tell them to use the link in their Stripe receipt.',1],
 ['affiliateLink','Your affiliate link (https)','Every join button on your overview page goes here.',1],
 ['overviewButton','Overview button text','For example: Join CAPA',1],
@@ -118,10 +113,10 @@ commissions:'<circle cx="12" cy="12" r="9"/><path d="M14.500 9.200c-.4-.8-1.300-
 upgrade:'<circle cx="12" cy="12" r="9"/><path d="M12 16V8"/><path d="M8 11l4-4 4 4"/>'};
 const navIcon=id=>{const k=String(id).replace(/^x-/,'');const d=NAV_ICONS[k];if(!d)return null;const s=h('span',{class:'ni','aria-hidden':'true'});s.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';return s;};
 function navFor(){
-  if(me.role==='admin')return [['home','Home'],['profile','My profile'],['grp','Content'],['training','Training'],['products','Products'],['bonuses','Bonuses'],['grp','Sales pages'],['pages','Default pages'],['pay','Payments'],['grp','People'],['members','Members'],['commissions','Commissions'],['leads','Leads'],['reqs','Requests'],['stats','Stats']];
+  if(me.role==='admin')return [['home','Home'],['profile','My profile'],['grp','Content'],['training','Training'],['products','Products'],['bonuses','Bonuses'],['grp','Sales pages'],['pages','Default pages'],['pay','Payments'],['grp','People'],['members','Members'],['leads','Leads'],['reqs','Requests'],['stats','Stats']];
   if(!me.unlocked&&me.starter)return [['home','Home'],['profile','My profile'],['training','Training'],['bonuses','Starter downloads'],['products','Products'],['grp','Go further'],['upgrade','Upgrade to the full back office'],['x-pages','My links',1],['x-pay','My payments',1],['x-stats','Stats',1]];
   if(!me.unlocked)return [['upgrade','Upgrade your account'],['profile','My profile'],['grp','Included when unlocked'],['x-training','Training',1],['x-products','Products',1],['x-bonuses','Bonuses',1],['x-pages','My links',1],['x-pay','My payments',1]];
-  return [['home','Home'],['grp','Learn'],['training','Training'],['products','Products'],['bonuses','Bonus downloads'],['grp','My business'],['profile','My profile'],['pages','My links'],['leads','My leads'],['pay','My payments'],['commissions','Commissions'],['stats','Stats'],['reqs','People who paid me']];
+  return [['home','Home'],['grp','Learn'],['training','Training'],['products','Products'],['bonuses','Bonus downloads'],['grp','My business'],['profile','My profile'],['pages','My links'],['leads','My leads'],['pay','My payments'],['stats','Stats'],['reqs','People who paid me']];
 }
 function renderApp(){
   if(me&&me.role==='member'&&me.capa&&!offerSeen()){renderOffer();return;}
@@ -272,6 +267,7 @@ async function capaWaitingCard(){
 }
 async function earningsCard(){
   if(!me||me.role!=='member'||!me.unlocked)return null;
+  return null;   // commissions are not paid, so there is no earnings card
   let d;try{d=await api('/api/member/commissions');}catch{return null;}
   const t=d.totals;
   const act=h('div',{});
@@ -337,8 +333,7 @@ PANELS.home=async c=>{
   const steps2=[   // shown once the first four are done
     ['Finish the '+(firstCourse?firstCourse.name:'first')+' course',fcItems.length>0&&fcItems.every(x=>tr.done[x.id]),'training','Continue'],
     ['Get your first lead',(ld.leads||[]).length>0,null,'Copy link'],
-    ['Reach 10 visits on your links',visits>=10,null,'Copy link'],
-    ['Earn your first commission',(cm.rows||[]).length>0||(cm.activeMembers||0)>0,'commissions','See how']];
+    ['Reach 10 visits on your links',visits>=10,null,'Copy link']];
   const stage1=steps.every(s=>s[1]),allDone=stage1&&steps2.every(s=>s[1]);
   const shown=stage1?steps2:steps;
   const pct=Math.round(shown.filter(s=>s[1]).length/shown.length*100);
@@ -635,7 +630,7 @@ function payUrl(u){try{const x=new URL(u);if(/(^|\.)stripe\.com$/.test(x.hostnam
 function monthlyPlanCard(full){
   const mp=me&&me.monthlyPlan;if(!mp||mp.active)return null;
   return h('div',{class:'card'},h('span',{class:'cb-tag'},(full?'Unlocks the full back office \u00b7 ':'Monthly plan \u00b7 ')+mp.price),h('h2',{},full?'The '+mp.price+' plan':'Training that keeps growing'),
-    full?h('ul',{},h('li',{},'Your own links and payment buttons'),h('li',{},'Your leads, stats and commissions'),h('li',{},'All the training and products'),h('li',{},'Fresh lessons every month on posting your own ads by hand, building an email list and staying inside the rules')):null,
+    full?h('ul',{},h('li',{},'Your own links and payment buttons'),h('li',{},'Your leads and stats'),h('li',{},'All the training and products'),h('li',{},'Fresh lessons every month on posting your own ads by hand, building an email list and staying inside the rules')):null,
     h('p',{},(full?'It opens by itself as soon as your first payment goes through. ':'Fresh lessons every month on posting your own ads by hand, adapting them for each site, building an email list and staying inside the rules. ')+'Cancel any time. Results vary and no income is guaranteed.'),
     mp.url?h('a',{class:'btn lg',href:payUrl(mp.url),target:'_blank',rel:'noopener noreferrer'},'Join the '+mp.price+' plan'):h('div',{},h('button',{type:'button',class:'btn lg',disabled:true},'Join the '+mp.price+' plan'),h('p',{class:'muted small'},'The payment link is not switched on yet. Please check back soon.')));
 }

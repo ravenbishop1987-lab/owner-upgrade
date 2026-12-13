@@ -39,15 +39,16 @@ const FIELDS=[
 ['captureGiftTitle','Free sample page: download button text','Shown on the thank-you screen.',1],
 ['captureGiftUrl','Free sample page: download link (https)','A share link to your free sample file. Leave empty to show a thank-you message only.',1],
 ['starterAmount','Starter price (goes to the sponsor)','For example $37. One payment, straight to the sponsor. Without a sponsor it goes to you.',1],
-['starterBonuses','Starter bonuses (up to 6)','One per line: Title | picture link. Leave empty to hide.',7],
+['starterArtwork','Price box picture (starter page)','Picture shown in the price box at the bottom of the starter page. Upload one from your computer.',1],
+['starterBonuses','Starter bonuses (up to 6)','Give each bonus a title and upload its picture. Leave a title empty to skip that bonus.',7],
 ['starterHeadline','Starter page headline','Big title on the starter page.',1],
 ['starterSub','Starter page sub-headline','One or two sentences under the headline.',2],
 ['starterItems','Starter page tiles','One per line: Title | Description (up to 8).',5],
 ['joinText','Button text','Text on the main button.',1],
 ['salesVideo','Sales video (YouTube link)','Optional. Without it, the artwork is shown.',1],
-['artwork','Artwork image link (https)','Optional picture shown when there is no video.',1],
+['artwork','Price box picture ($129 page)','Picture shown in the price box at the bottom of the page. Upload one from your computer.',1],
 ['benefits','Benefit tiles','One per line: Title | Description (up to 8).',7],
-['bonuses','Bonuses (up to 6)','One per line: Title | picture link. Leave empty to hide.',7],
+['bonuses','Bonuses (up to 6)','Give each bonus a title and upload its picture. Leave a title empty to skip that bonus.',7],
 ['quick','Quick facts','One per line: Title | Description (up to 4).',4],
 ['steps','How it works','One per line: Title | Description.',5],
 ['fit','Who this is for','One per line.',4],
@@ -421,11 +422,40 @@ PANELS.bonuses=async c=>{
   c.append(h('div',{class:'grid'},...d.items.map(x=>h('div',{class:'gcard'},h('div',{class:'gb'},h('h3',{},x.title),x.description?h('p',{class:'muted'},x.description):null,h('a',{class:'btn',href:x.url,target:'_blank',rel:'noopener noreferrer'},'Download'))))));
 };
 
+
+// Owner picture upload: the browser shrinks the picture to a JPEG, the server checks it and stores it in a named spot.
+function shrinkImage(file,max,ok,bad){
+  const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const r=Math.min(1,max/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*r)),hh=Math.max(1,Math.round(img.height*r)),cv=document.createElement('canvas');cv.width=w;cv.height=hh;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,hh);x.drawImage(img,0,0,w,hh);let q=.85,d=cv.toDataURL('image/jpeg',q);while(d.length>400000&&q>.3){q-=.1;d=cv.toDataURL('image/jpeg',q);}URL.revokeObjectURL(u);ok(d);};
+  img.onerror=()=>{URL.revokeObjectURL(u);bad();};img.src=u;
+}
+function imagePicker(slot,initial,onChange){
+  let cur=initial||'';
+  const prev=h('div',{class:'pp-prev'}),msg=h('span',{class:'muted small',role:'status'}),file=h('input',{type:'file',accept:'image/*',style:'display:none'});
+  const draw=()=>{prev.replaceChildren(cur?h('img',{src:cur,alt:'',style:'max-width:100%;max-height:100%;object-fit:contain'}):h('span',{class:'muted small'},'No picture'));};
+  prev.style.cssText='width:120px;height:90px;border:1px dashed #cdbcbc;border-radius:8px;display:flex;align-items:center;justify-content:center;background:#faf6f6;overflow:hidden;flex:none';
+  const set=u=>{cur=u;draw();onChange(u);};
+  file.addEventListener('change',()=>{const f=file.files[0];file.value='';if(!f)return;if(!/^image\//.test(f.type)){msg.textContent='Please choose an image file.';return;}
+    msg.textContent='Uploading...';shrinkImage(f,900,async d=>{try{const r=await api('/api/admin/image',{slot,data:d});set(r.url);msg.textContent='Uploaded. Press Save at the bottom to publish.';}catch(e){msg.textContent=e.message;}},()=>{msg.textContent='That picture could not be read.';});});
+  const rm=async()=>{try{if(/^\/pimg\//.test(cur))await api('/api/admin/image',{slot,remove:true});set('');msg.textContent='Removed. Press Save at the bottom to publish.';}catch(e){msg.textContent=e.message;}};
+  draw();
+  return h('div',{class:'row',style:'align-items:center;gap:12px;margin:6px 0'},prev,h('div',{},h('div',{class:'row'},h('button',{type:'button',class:'btn sm',onclick:()=>file.click()},'Choose picture'),h('button',{type:'button',class:'btn sm ghost',onclick:rm},'Remove')),file,h('div',{},msg)));
+}
+function bonusEditor(prefix,text){
+  const lines=String(text||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,6).map(x=>{const [t,...r]=x.split('|');return [t.trim(),r.join('|').trim()];});
+  const rows=[];const box=h('div',{});
+  for(let n=0;n<6;n++){const st={title:(lines[n]||['',''])[0],img:(lines[n]||['',''])[1]};rows.push(st);
+    const ti=h('input',{type:'text',maxlength:60,placeholder:'Bonus '+(n+1)+' title'});ti.value=st.title;ti.addEventListener('input',()=>{st.title=ti.value;});
+    box.append(h('div',{style:'border:1px solid #eadcdc;border-radius:10px;padding:10px;margin:8px 0'},ti,imagePicker(prefix+(n+1),st.img,u=>{st.img=u;})));}
+  return {el:box,get value(){return rows.filter(r=>r.title.trim()).map(r=>r.title.trim().replace(/\|/g,'/')+(r.img?' | '+r.img:'')).join('\n');}};
+}
 async function pagesForm(c,admin){
   const d=admin?await api('/api/admin/offer'):await api('/api/member/offer');
   const keys=admin?FIELDS.map(x=>x[0]):d.fields,vals=admin?d.offer:d.mine,defs=admin?null:d.defaults;const inputs={};
   const form=h('div',{class:'card'});
   for(const [k,label,hint,rows] of FIELDS){if(!keys.includes(k))continue;
+    if(admin&&(k==='artwork'||k==='starterArtwork')){const st={value:vals[k]||''};inputs[k]=st;form.append(h('label',{},label,h('span',{class:'hint'},hint)),imagePicker(k==='artwork'?'art':'sart',st.value,u=>{st.value=u;}));continue;}
+    if(admin&&(k==='bonuses'||k==='starterBonuses')){const be=bonusEditor(k==='bonuses'?'b':'sb',vals[k]);inputs[k]=be;form.append(h('label',{},label,h('span',{class:'hint'},hint)),be.el);continue;}
     const i=rows>1?h('textarea',{rows}):h('input',{type:'text'});i.value=vals[k]||'';
     if(defs){const dv=String(defs[k]||'').replace(/\s+/g,' ').slice(0,90);i.placeholder=dv?'Default: '+dv:'(no default)';}
     inputs[k]=i;form.append(h('label',{},label,h('span',{class:'hint'},hint)),i);}

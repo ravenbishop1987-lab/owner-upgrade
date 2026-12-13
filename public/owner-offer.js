@@ -50,7 +50,7 @@ try{
    box.append(row);}
   return box;}
  function payStep(n,title,intro,list,amount,next,nextLabel){
-  const w=inner();{const st=el('p','Step '+n+' of '+total+' — Pay');st.className='pd-step';w.append(st);}
+  const w=inner();{const st=el('p','Step '+n+' of '+total+': Pay');st.className='pd-step';w.append(st);}
   const h=el('h2',title);h.id='pd-title';w.append(h);
   if(amount){const am=el('p',amount);am.style.cssText='font-size:30px;font-weight:800;margin:4px 0;color:#b3261e';w.append(am);}
   w.append(el('p',intro));
@@ -61,7 +61,7 @@ try{
   w.append(act);{const fn=el('p',FINAL);fn.className='pd-note';fn.style.fontWeight='700';w.append(fn);}if(list.length&&o.paymentNote){const nt=el('p',o.paymentNote);nt.className='pd-note';w.append(nt);}
   show(w);}
  function stepStripe(){   // the starter pack is paid by card on Stripe: make the free account first, then go to checkout
-  const w=inner();const st=el('p','Starter pack — '+price);st.className='pd-step';w.append(st);
+  const w=inner();const st=el('p','Starter pack: '+price);st.className='pd-step';w.append(st);
   const h=el('h2','Create your account, then pay by card');h.id='pd-title';w.append(h);
   w.append(el('p','Make your free account first. Then you pay securely on Stripe and your starter pack opens by itself, usually within a minute. Use the same email for both.'));
   const mk=(ph,type,ac)=>{const i=document.createElement('input');i.placeholder=ph;i.type=type||'text';i.maxLength=200;i.setAttribute('aria-label',ph);if(ac)i.autocomplete=ac;return i;};
@@ -76,12 +76,12 @@ try{
  }
  function stepPay(){
   if(STARTER&&d.starterUrl)return stepStripe();
-  if(split)return payStep(1,'Pay '+(d.sponsorName||'your sponsor')+' directly','This is the referral payment. It goes straight to the person who invited you. Pay with one of the options, then press next.',d.referralPayments||[],d.referralAmount,stepFee,'I’ve paid — next');
-  payStep(1,STARTER&&d.direct?'Pay '+d.sponsorName+' directly':pays.length?'Pay directly':(STARTER?'Starter pack':'Owner Upgrade')+' — '+price,(o.terms?o.terms+' ':'')+'Pay with one of the options, then come back and press “I’ve paid”.',pays,price,stepConfirm,pays.length?'I’ve paid — next':'Continue');
+  if(split)return payStep(1,'Pay '+(d.sponsorName||'your sponsor')+' directly','This is the referral payment. It goes straight to the person who invited you. Pay with one of the options, then press next.',d.referralPayments||[],d.referralAmount,stepFee,'I’ve paid, next');
+  payStep(1,STARTER&&d.direct?'Pay '+d.sponsorName+' directly':pays.length?'Pay directly':(STARTER?'Starter pack':'Owner Upgrade')+': '+price,(o.terms?o.terms+' ':'')+'Pay with one of the options, then come back and press “I’ve paid”.',pays,price,stepConfirm,pays.length?'I’ve paid, next':'Continue');
  }
- function stepFee(){payStep(2,'Pay the administration fee','This second payment goes to the owner and covers your account setup. Both payments are needed before your account unlocks.',d.feePayments||[],d.feeAmount,stepConfirm,'I’ve paid — next');}
+ function stepFee(){payStep(2,'Pay the administration fee','This second payment goes to the owner and covers your account setup. Both payments are needed before your account unlocks.',d.feePayments||[],d.feeAmount,stepConfirm,'I’ve paid, next');}
  function stepConfirm(){
-  const w=inner();{const st=el('p','Step '+total+' of '+total+' — Confirm');st.className='pd-step';w.append(st);}
+  const w=inner();{const st=el('p','Step '+total+' of '+total+': Confirm');st.className='pd-step';w.append(st);}
   const h=el('h2','Confirm your payment'+(split?'s':''));h.id='pd-title';w.append(h);
   w.append(el('p',split?'Create your free account and send both payment references. Your sponsor confirms the referral payment and the owner confirms the fee. You are unlocked automatically when both are confirmed.':'Create your free account so you can follow your request. After '+(STARTER&&d.direct?d.sponsorName:'the owner')+' confirms your payment '+(STARTER?'your starter pack opens.':'your account is unlocked.')));
   const mk=(ph,type,ac)=>{const i=document.createElement('input');i.placeholder=ph;i.type=type||'text';i.maxLength=200;i.setAttribute('aria-label',ph);if(ac)i.autocomplete=ac;return i;};

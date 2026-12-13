@@ -473,7 +473,7 @@ PANELS.pages=async c=>{
   if(me.role==='member'){
     const mo=await api('/api/member/offer');
     if(!mo.capaOk)c.append(h('div',{class:'card'},h('h2',{},'Your own CAPA link'),h('p',{class:'muted'},'\ud83d\udd12 Locked. You can save your own CAPA affiliate link after you join CAPA and your sponsor confirms it.'),h('button',{type:'button',class:'btn',onclick:()=>goPanel('home')},'Go to the CAPA box on Home')));
-    if(!mo.rebrand){const mp=me.monthlyPlan||{};c.append(h('div',{class:'card'},h('h2',{},'Rebrand your pages \u2014 monthly plan'),h('p',{class:'muted'},'Members on the '+(mp.price||'$12/month')+' plan can change the headline, descriptions, steps, questions and video on their own copy of the sales pages. Prices, terms and payment details stay as set by the owner.'),mp.url?h('a',{class:'btn',href:payUrl(mp.url),target:'_blank',rel:'noopener noreferrer'},'Join the monthly plan'):h('p',{class:'muted small'},'Ask the owner how to join the monthly plan.')));}
+    if(!mo.rebrand){const mp=me.monthlyPlan||{};c.append(h('div',{class:'card'},h('h2',{},'Rebrand your pages \u2014 monthly plan'),h('p',{class:'muted'},'Members on the '+(mp.price||'$12/month')+' plan can change the headline, sub-headline, button text and video on their own copy of the sales pages. Everything else, including prices, terms and payment details, stays as set by the owner.'),mp.url?h('a',{class:'btn',href:payUrl(mp.url),target:'_blank',rel:'noopener noreferrer'},'Join the monthly plan'):h('p',{class:'muted small'},'Ask the owner how to join the monthly plan.')));}
     if(mo.fields.length)await pagesForm(c,false);
     return;}
   await pagesForm(c,me.role==='admin');

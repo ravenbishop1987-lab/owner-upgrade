@@ -40,7 +40,7 @@ const cleanHttps = v => { v = String(v || '').trim().slice(0, 300); if (!v) retu
 const LOCKED = ['price', 'terms', 'paymentNote', 'referralAmount', 'feeAmount', 'starterAmount'];
 const MEMBER_FIELDS = ['affiliateLink'];
 // Wording a member on the paid monthly plan may change on their own copy of the pages. Prices, terms, payment text and amounts stay owner-only.
-const REBRAND_FIELDS = ['headline', 'subheadline', 'joinText', 'salesVideo', 'benefits', 'quick', 'steps', 'fit', 'notFit', 'faq', 'starterHeadline', 'starterSub', 'starterItems', 'captureHeadline', 'captureText'];
+const REBRAND_FIELDS = ['headline', 'subheadline', 'joinText', 'salesVideo', 'starterHeadline', 'starterSub'];
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
 const okPw = (pw, m) => { const a = Buffer.from(hashPw(pw, m.salt), 'hex'), b = Buffer.from(m.hash, 'hex'); return a.length === b.length && crypto.timingSafeEqual(a, b); };
 const slug = n => String(n || 'member').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20) || 'member';

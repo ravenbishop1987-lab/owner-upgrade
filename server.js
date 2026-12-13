@@ -51,7 +51,13 @@ const offerFor = ref => {
   if (!m) return base;
   const out = { ...base };
   for (const f of MEMBER_FIELDS) if (typeof m.offer?.[f] === 'string' && m.offer[f].trim()) out[f] = m.offer[f];
-  if (monthlyOn(m)) for (const f of REBRAND_FIELDS) if (typeof m.offer?.[f] === 'string' && m.offer[f].trim()) out[f] = m.offer[f];
+  if (monthlyOn(m)) {
+    for (const f of REBRAND_FIELDS) if (typeof m.offer?.[f] === 'string' && m.offer[f].trim()) out[f] = m.offer[f];
+    // bonuses the member picked from the owner's starter downloads (the buyer really receives each of them)
+    const pick = Array.isArray(m.offer?.bonusPick) ? m.offer.bonusPick : [], dl = downloads().filter(x => x.starter && pick.includes(x.id));
+    dl.sort((a, b) => pick.indexOf(a.id) - pick.indexOf(b.id));
+    if (dl.length) out.starterBonuses = dl.slice(0, 6).map(x => x.title.replace(/\|/g, '/') + (x.image ? ' | ' + x.image : '')).join('\n');
+  }
   return out;
 };
 const EMAILRE = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[a-z]{2,24}$/i;
@@ -295,7 +301,7 @@ const AVDIR = path.join(DD, 'avatars');
 const saveAvatar = (file, data) => { const mt = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(data || '')); if (!mt) throw Error('Please choose a picture (JPG, PNG or similar).'); const buf = Buffer.from(mt[1], 'base64'); if (buf.length < 200 || buf.length > 150000) throw Error('That picture is too large. Try a smaller one.'); if (!(buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff)) throw Error('That is not a valid picture.'); fs.mkdirSync(AVDIR, { recursive: true }); fs.writeFileSync(path.join(AVDIR, file), buf); };
 const avUrl = (file) => { try { return '/avatar/' + file + '?v=' + Math.floor(fs.statSync(path.join(AVDIR, file)).mtimeMs); } catch { return ''; } };
 const IMGDIR = path.join(DD, 'pimages');
-const IMGSLOT = /^(art|sart|b[1-6]|sb[1-6])$/;
+const IMGSLOT = /^(art|sart|b[1-6]|sb[1-6]|dl-[a-f0-9-]{8,40})$/;
 const saveImage = (slot, data) => { const mt = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(data || '')); if (!mt) throw Error('Please choose a picture (JPG, PNG or similar).'); const buf = Buffer.from(mt[1], 'base64'); if (buf.length < 200 || buf.length > 450000) throw Error('That picture is too large. Try a smaller one.'); if (!(buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF)) throw Error('That file is not a picture.'); fs.mkdirSync(IMGDIR, { recursive: true }); fs.writeFileSync(path.join(IMGDIR, slot + '.jpg'), buf); };
 const imgUrl = slot => { try { return '/pimg/' + slot + '.jpg?v=' + Math.floor(fs.statSync(path.join(IMGDIR, slot + '.jpg')).mtimeMs); } catch { return ''; } };
 let tries = 0; setInterval(() => { tries = 0; }, 60000).unref();
@@ -481,7 +487,9 @@ http.createServer(async (req, res) => {
           const title = String(x.title || '').trim().slice(0, 80); if (!title) throw Error('Bonus ' + (i + 1) + ' needs a title.');
           let u; try { u = new URL(String(x.url || '').trim()); } catch { u = null; }
           if (!u || u.protocol !== 'https:' || u.username || u.password) throw Error('Bonus "' + title + '" needs a full https:// download link.');
-          return { id: /^[a-f0-9-]{8,40}$/.test(String(x.id || '')) ? String(x.id) : crypto.randomUUID(), title, description: String(x.description || '').trim().slice(0, 300), url: u.toString(), starter: x.starter === true };
+          const id = /^[a-f0-9-]{8,40}$/.test(String(x.id || '')) ? String(x.id) : crypto.randomUUID(), im = String(x.image || '').trim();
+          let image = ''; if (im) { if (new RegExp('^/pimg/dl-' + id + '\\.jpg(\\?v=\\d+)?$').test(im)) image = im; else { try { const iu = new URL(im); if (iu.protocol === 'https:' && !iu.username && !iu.password) image = iu.href; else throw 0; } catch { throw Error('Bonus "' + title + '" has a picture that is not valid.'); } } }
+          return { id, title, description: String(x.description || '').trim().slice(0, 300), url: u.toString(), image, starter: x.starter === true };
         });
         fs.writeFileSync(DLS, JSON.stringify(items)); return send(res, 200, { ok: true, items });
       }
@@ -581,7 +589,7 @@ http.createServer(async (req, res) => {
       return startSession(res, { role: 'member', code: m.code });
     }
     // ---- sales page pictures (owner only): shrunk to a JPEG in the browser, checked here, served from /pimg/<slot>.jpg ----
-    let pm = /^\/pimg\/(art|sart|b[1-6]|sb[1-6])\.jpg$/.exec(p);
+    let pm = /^\/pimg\/(art|sart|b[1-6]|sb[1-6]|dl-[a-f0-9-]{8,40})\.jpg$/.exec(p);
     if (pm && req.method === 'GET') { try { const buf = fs.readFileSync(path.join(IMGDIR, pm[1] + '.jpg')); res.writeHead(200, { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=300' }); return res.end(buf); } catch { res.writeHead(404); return res.end('Not found'); } }
     if (p === '/api/admin/image' && req.method === 'POST') {
       if (!isAdmin(req)) return send(res, 401, { ok: false, error: 'Please log in.' });
@@ -825,6 +833,18 @@ http.createServer(async (req, res) => {
         if (String(cleaned.affiliateLink || '').trim() && capaState(me).status !== 'confirmed') return send(res, 403, { ok: false, error: 'Your CAPA referral link unlocks after you join CAPA and your sponsor confirms it. Use the CAPA box on Home.' });
         me.offer = { ...(me.offer || {}), ...cleaned };
         if (!rebrand) for (const f of REBRAND_FIELDS) if (me.offer[f]) delete me.offer[f]; saveMembers(list); return send(res, 200, { ok: true });
+      }
+    }
+    if (p === '/api/member/bonus-pick') {   // monthly members choose which of the owner's starter bonuses show on their starter page
+      const m = needUnlocked(req, res); if (!m) return;
+      const ok = monthlyOn(m), lib = downloads().filter(x => x.starter);
+      if (req.method === 'GET') return send(res, 200, { ok: true, eligible: ok, max: 6, picked: (m.offer?.bonusPick || []).filter(id => lib.some(x => x.id === id)) });
+      if (req.method === 'POST') {
+        if (!ok) return send(res, 403, { ok: false, error: 'Choosing bonuses is part of the monthly plan.' });
+        const b = await body(req), ids = [...new Set(Array.isArray(b.ids) ? b.ids.map(String) : [])].filter(id => lib.some(x => x.id === id));
+        if (ids.length > 6) return send(res, 400, { ok: false, error: 'You can show up to 6 bonuses.' });
+        const list = loadMembers(), me = list.find(x => x.code === m.code); me.offer = { ...(me.offer || {}), bonusPick: ids }; saveMembers(list);
+        return send(res, 200, { ok: true, picked: ids });
       }
     }
     if (p === '/api/member/requests' && req.method === 'GET') {

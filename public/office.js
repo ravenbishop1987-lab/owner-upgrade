@@ -194,7 +194,7 @@ async function listEditor(c,o){
   c.append(head(o.title,o.sub));const box=h('div'),msg=h('span',{class:'muted small',role:'status'});
   const draw=()=>{box.replaceChildren(...items.map((it,i)=>{
     const card=h('div',{class:'item'},h('strong',{},o.noun+' '+(i+1)));
-    for(const f of o.fields){if(f.select){const sel=h('select',{'aria-label':f.label},...f.select.map(([v,l])=>h('option',{value:v},l)));sel.value=it[f.key]&&f.select.some(s=>s[0]===it[f.key])?it[f.key]:f.select[0][0];it[f.key]=sel.value;sel.addEventListener('change',()=>{it[f.key]=sel.value;});card.append(h('label',{},f.label),sel);continue;}if(f.check){const cb=h('input',{type:'checkbox'});cb.checked=!!it[f.key];cb.onchange=()=>{it[f.key]=cb.checked;};card.append(h('label',{class:'check'},cb,' '+f.label));continue;}const inp=f.rows?h('textarea',{rows:f.rows,placeholder:f.ph||''}):h('input',{type:f.num?'number':'text',placeholder:f.ph||''});inp.value=it[f.key]==null?'':it[f.key];inp.addEventListener('input',()=>{it[f.key]=f.num?Number(inp.value)||0:inp.value;});card.append(h('label',{},f.label,f.hint?h('span',{class:'hint'},f.hint):null),inp);}
+    for(const f of o.fields){if(f.image){if(!it.id)it.id=crypto.randomUUID();card.append(h('label',{},f.label),imagePicker('dl-'+it.id,it[f.key],u=>{it[f.key]=u;}));continue;}if(f.select){const sel=h('select',{'aria-label':f.label},...f.select.map(([v,l])=>h('option',{value:v},l)));sel.value=it[f.key]&&f.select.some(s=>s[0]===it[f.key])?it[f.key]:f.select[0][0];it[f.key]=sel.value;sel.addEventListener('change',()=>{it[f.key]=sel.value;});card.append(h('label',{},f.label),sel);continue;}if(f.check){const cb=h('input',{type:'checkbox'});cb.checked=!!it[f.key];cb.onchange=()=>{it[f.key]=cb.checked;};card.append(h('label',{class:'check'},cb,' '+f.label));continue;}const inp=f.rows?h('textarea',{rows:f.rows,placeholder:f.ph||''}):h('input',{type:f.num?'number':'text',placeholder:f.ph||''});inp.value=it[f.key]==null?'':it[f.key];inp.addEventListener('input',()=>{it[f.key]=f.num?Number(inp.value)||0:inp.value;});card.append(h('label',{},f.label,f.hint?h('span',{class:'hint'},f.hint):null),inp);}
     card.append(h('div',{class:'row',style:'margin-top:12px'},
       h('button',{type:'button',class:'btn ghost sm',disabled:i===0,onclick:()=>{[items[i-1],items[i]]=[items[i],items[i-1]];draw();}},'↑ Up'),
       h('button',{type:'button',class:'btn ghost sm',disabled:i===items.length-1,onclick:()=>{[items[i+1],items[i]]=[items[i],items[i+1]];draw();}},'↓ Down'),
@@ -415,11 +415,19 @@ PANELS.products=async c=>{
 };
 
 PANELS.bonuses=async c=>{
-  if(me.role==='admin')return listEditor(c,{title:'Bonuses',sub:'Free downloads for unlocked members. Use a share link from Google Drive, Dropbox or similar.',load:'/api/admin/downloads',save:'/api/admin/downloads',noun:'Bonus',empty:'No bonuses yet.',blank:{title:'',description:'',url:''},
-    fields:[{key:'title',label:'Title'},{key:'description',label:'Short description'},{key:'url',label:'Download link (https)'},{key:'starter',label:'Include in the $37 starter pack',check:true}]});
-  const d=await api('/api/member/downloads');c.append(head('Bonus downloads','Yours to keep as an unlocked member.'));
+  if(me.role==='admin')return listEditor(c,{title:'Bonuses',sub:'Free downloads for unlocked members. Use a share link from Google Drive, Dropbox or similar.',load:'/api/admin/downloads',save:'/api/admin/downloads',noun:'Bonus',empty:'No bonuses yet.',blank:{title:'',description:'',url:'',image:''},
+    fields:[{key:'title',label:'Title'},{key:'description',label:'Short description'},{key:'url',label:'Download link (https)'},{key:'image',label:'Picture for the starter page',image:true},{key:'starter',label:'Include in the $37 starter pack (members can add it to their starter page)',check:true}]});
+  const d=await api('/api/member/downloads');let bp={eligible:false,picked:[]};try{bp=await api('/api/member/bonus-pick');}catch{}
+  c.append(head('Bonus downloads','Yours to keep as an unlocked member.'+(bp.eligible?' On the monthly plan you can also choose which starter bonuses show on your starter page.':'')));
   if(!d.items.length){c.append(h('div',{class:'card'},h('p',{class:'muted'},'No bonuses are available yet. Check back soon.')));return;}
-  c.append(h('div',{class:'grid'},...d.items.map(x=>h('div',{class:'gcard'},h('div',{class:'gb'},h('h3',{},x.title),x.description?h('p',{class:'muted'},x.description):null,h('a',{class:'btn',href:x.url,target:'_blank',rel:'noopener noreferrer'},'Download'))))));
+  let picked=[...bp.picked];const count=h('span',{class:'muted small',role:'status'});
+  const note=()=>{count.textContent=picked.length?picked.length+' of 6 chosen for your starter page.':'None chosen: your starter page shows the owner\u2019s default six.';};
+  const save=async()=>{try{await api('/api/member/bonus-pick',{ids:picked});note();}catch(e){count.textContent=e.message;}};
+  if(bp.eligible){c.append(h('div',{class:'card'},h('strong',{},'Your starter page bonuses'),h('p',{class:'muted small'},'Press \u201cAdd to my starter page\u201d on up to 6 bonuses marked as starter bonuses. Everything marked is included for anyone who buys through your link.'),count));note();}
+  c.append(h('div',{class:'grid'},...d.items.map(x=>{const row=h('div',{class:'gb'},h('h3',{},x.title),x.description?h('p',{class:'muted'},x.description):null,h('a',{class:'btn',href:x.url,target:'_blank',rel:'noopener noreferrer'},'Download'));
+    if(bp.eligible&&x.starter){const b=h('button',{type:'button',class:'btn ghost',style:'margin-left:8px'});const upd=()=>{b.textContent=picked.includes(x.id)?'Remove from my starter page':'Add to my starter page';};upd();
+      b.onclick=async()=>{if(picked.includes(x.id))picked=picked.filter(i=>i!==x.id);else{if(picked.length>=6){toast('You can show up to 6 bonuses.');return;}picked.push(x.id);}upd();await save();};row.append(b);}
+    return h('div',{class:'gcard'},row);})));
 };
 
 

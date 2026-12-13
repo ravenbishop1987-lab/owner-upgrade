@@ -7,7 +7,7 @@ const DD = process.env.DATA_DIR || __dirname;   // where the saved data lives (o
 try { fs.mkdirSync(DD, { recursive: true }); } catch {}
 const DATA = path.join(DD, 'owner-offer.json');
 const PUB = path.join(__dirname, 'public');
-const FIELDS = ['starterArtwork', 'headline', 'subheadline', 'joinText', 'salesVideo', 'artwork', 'benefits', 'faq', 'quick', 'steps', 'fit', 'notFit', 'price', 'terms', 'paymentNote', 'bonuses', 'affiliateLink', 'monthlyUrl', 'monthlyPortalUrl', 'starterUrl', 'starterCommissionPercent', 'starterPriceCents', 'requireTaxForm', 'monthlyCommissionPercent', 'monthlyHoldDays', 'monthlyPriceCents', 'monthlyMinPayoutCents', 'overviewButton', 'referralAmount', 'feeAmount', 'starterAmount', 'heroName', 'heroBusiness', 'heroEmail', 'heroPhone', 'heroLink', 'captureHeadline', 'captureText', 'captureGiftTitle', 'captureGiftUrl', 'capaAdTitle', 'capaAdText', 'capaAdButton', 'starterBonuses', 'starterHeadline', 'starterSub', 'starterItems'];
+const FIELDS = ['starterArtwork', 'starterHeroImage', 'starterShot', 'headline', 'subheadline', 'joinText', 'salesVideo', 'artwork', 'benefits', 'faq', 'quick', 'steps', 'fit', 'notFit', 'price', 'terms', 'paymentNote', 'bonuses', 'affiliateLink', 'monthlyUrl', 'monthlyPortalUrl', 'starterUrl', 'starterCommissionPercent', 'starterPriceCents', 'requireTaxForm', 'monthlyCommissionPercent', 'monthlyHoldDays', 'monthlyPriceCents', 'monthlyMinPayoutCents', 'overviewButton', 'referralAmount', 'feeAmount', 'starterAmount', 'heroName', 'heroBusiness', 'heroEmail', 'heroPhone', 'heroLink', 'captureHeadline', 'captureText', 'captureGiftTitle', 'captureGiftUrl', 'capaAdTitle', 'capaAdText', 'capaAdButton', 'starterBonuses', 'starterHeadline', 'starterSub', 'starterItems'];
 const defaults = {
   headline: 'Make the platform your own',
   subheadline: 'Create a branded business network with the Owner upgrade.',
@@ -191,7 +191,7 @@ function newMember(name, email, pw, sponsor) {
 const cleanOffer = (b, fields) => {
   const out = {};
   for (const f of fields) if (typeof b[f] === 'string') out[f] = b[f].slice(0, 6000);
-  for (const f of ['salesVideo', 'artwork', 'starterArtwork', 'affiliateLink', 'monthlyUrl', 'monthlyPortalUrl', 'starterUrl', 'captureGiftUrl', 'heroLink']) if (out[f] && !(/^\/pimg\/[a-z0-9-]+\.jpg(\?v=\d+)?$/.test(out[f]) && (f === 'artwork' || f === 'starterArtwork'))) { let u; try { u = new URL(out[f]); } catch { u = null; } if (!u || u.protocol !== 'https:' || u.username || u.password) throw Error(f + ' must be a full https:// link.'); }
+  for (const f of ['salesVideo', 'artwork', 'starterArtwork', 'starterHeroImage', 'starterShot', 'affiliateLink', 'monthlyUrl', 'monthlyPortalUrl', 'starterUrl', 'captureGiftUrl', 'heroLink']) if (out[f] && !(/^\/pimg\/[a-z0-9-]+\.jpg(\?v=\d+)?$/.test(out[f]) && ['artwork', 'starterArtwork', 'starterHeroImage', 'starterShot'].includes(f))) { let u; try { u = new URL(out[f]); } catch { u = null; } if (!u || u.protocol !== 'https:' || u.username || u.password) throw Error(f + ' must be a full https:// link.'); }
   return out;
 };
 const REQFILE = path.join(DD, 'owner-requests.log');
@@ -301,7 +301,7 @@ const AVDIR = path.join(DD, 'avatars');
 const saveAvatar = (file, data) => { const mt = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(data || '')); if (!mt) throw Error('Please choose a picture (JPG, PNG or similar).'); const buf = Buffer.from(mt[1], 'base64'); if (buf.length < 200 || buf.length > 150000) throw Error('That picture is too large. Try a smaller one.'); if (!(buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff)) throw Error('That is not a valid picture.'); fs.mkdirSync(AVDIR, { recursive: true }); fs.writeFileSync(path.join(AVDIR, file), buf); };
 const avUrl = (file) => { try { return '/avatar/' + file + '?v=' + Math.floor(fs.statSync(path.join(AVDIR, file)).mtimeMs); } catch { return ''; } };
 const IMGDIR = path.join(DD, 'pimages');
-const IMGSLOT = /^(art|sart|b[1-6]|sb[1-6]|dl-[a-f0-9-]{8,40})$/;
+const IMGSLOT = /^(art|sart|shero|shot|b[1-6]|sb[1-6]|dl-[a-f0-9-]{8,40})$/;
 const saveImage = (slot, data) => { const mt = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(data || '')); if (!mt) throw Error('Please choose a picture (JPG, PNG or similar).'); const buf = Buffer.from(mt[1], 'base64'); if (buf.length < 200 || buf.length > 450000) throw Error('That picture is too large. Try a smaller one.'); if (!(buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF)) throw Error('That file is not a picture.'); fs.mkdirSync(IMGDIR, { recursive: true }); fs.writeFileSync(path.join(IMGDIR, slot + '.jpg'), buf); };
 const imgUrl = slot => { try { return '/pimg/' + slot + '.jpg?v=' + Math.floor(fs.statSync(path.join(IMGDIR, slot + '.jpg')).mtimeMs); } catch { return ''; } };
 let tries = 0; setInterval(() => { tries = 0; }, 60000).unref();
@@ -335,7 +335,7 @@ http.createServer(async (req, res) => {
       if (req.method === 'POST') {
         const b = await body(req), out = { ...load() };   // fields that are not sent keep their saved value
         for (const f of FIELDS) if (typeof b[f] === 'string') out[f] = b[f].slice(0, 6000);
-        for (const f of ['salesVideo', 'artwork', 'starterArtwork', 'affiliateLink', 'monthlyUrl', 'monthlyPortalUrl', 'starterUrl', 'captureGiftUrl', 'heroLink']) if (out[f] && !(/^\/pimg\/[a-z0-9-]+\.jpg(\?v=\d+)?$/.test(out[f]) && (f === 'artwork' || f === 'starterArtwork'))) { try { const u = new URL(out[f]); if (u.protocol !== 'https:') throw 0; } catch { return send(res, 400, { ok: false, error: f + ' must be a full https:// link.' }); } }
+        for (const f of ['salesVideo', 'artwork', 'starterArtwork', 'starterHeroImage', 'starterShot', 'affiliateLink', 'monthlyUrl', 'monthlyPortalUrl', 'starterUrl', 'captureGiftUrl', 'heroLink']) if (out[f] && !(/^\/pimg\/[a-z0-9-]+\.jpg(\?v=\d+)?$/.test(out[f]) && ['artwork', 'starterArtwork', 'starterHeroImage', 'starterShot'].includes(f))) { try { const u = new URL(out[f]); if (u.protocol !== 'https:') throw 0; } catch { return send(res, 400, { ok: false, error: f + ' must be a full https:// link.' }); } }
         if (out.heroEmail && !EMAILRE.test(out.heroEmail.trim())) return send(res, 400, { ok: false, error: 'The contact email is not valid.' });
         if (out.heroPhone && !PHONERE.test(out.heroPhone.trim())) return send(res, 400, { ok: false, error: 'The contact phone can only use numbers, spaces and + ( ) - .' });
         out.enabled = b.enabled !== false; save(out); return send(res, 200, { ok: true });
@@ -589,7 +589,7 @@ http.createServer(async (req, res) => {
       return startSession(res, { role: 'member', code: m.code });
     }
     // ---- sales page pictures (owner only): shrunk to a JPEG in the browser, checked here, served from /pimg/<slot>.jpg ----
-    let pm = /^\/pimg\/(art|sart|b[1-6]|sb[1-6]|dl-[a-f0-9-]{8,40})\.jpg$/.exec(p);
+    let pm = /^\/pimg\/(art|sart|shero|shot|b[1-6]|sb[1-6]|dl-[a-f0-9-]{8,40})\.jpg$/.exec(p);
     if (pm && req.method === 'GET') { try { const buf = fs.readFileSync(path.join(IMGDIR, pm[1] + '.jpg')); res.writeHead(200, { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=300' }); return res.end(buf); } catch { res.writeHead(404); return res.end('Not found'); } }
     if (p === '/api/admin/image' && req.method === 'POST') {
       if (!isAdmin(req)) return send(res, 401, { ok: false, error: 'Please log in.' });

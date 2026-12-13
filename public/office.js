@@ -40,6 +40,8 @@ const FIELDS=[
 ['captureGiftUrl','Free sample page: download link (https)','A share link to your free sample file. Leave empty to show a thank-you message only.',1],
 ['starterAmount','Starter price (goes to the sponsor)','For example $37. One payment, straight to the sponsor. Without a sponsor it goes to you.',1],
 ['starterArtwork','Price box picture (starter page)','Picture shown in the price box at the bottom of the starter page. Upload one from your computer.',1],
+['starterHeroImage','Top picture (starter page)','Shown next to the headline when there is no sales video. Upload one from your computer.',1],
+['starterShot','Members area screenshot (starter page)','Optional. Shown under "Step 1: See what you get" so buyers can see what they are getting.',1],
 ['starterBonuses','Starter bonuses (up to 6)','Give each bonus a title and upload its picture. Leave a title empty to skip that bonus.',7],
 ['starterHeadline','Starter page headline','Big title on the starter page.',1],
 ['starterSub','Starter page sub-headline','One or two sentences under the headline.',2],
@@ -462,7 +464,8 @@ async function pagesForm(c,admin){
   const keys=admin?FIELDS.map(x=>x[0]):d.fields,vals=admin?d.offer:d.mine,defs=admin?null:d.defaults;const inputs={};
   const form=h('div',{class:'card'});
   for(const [k,label,hint,rows] of FIELDS){if(!keys.includes(k))continue;
-    if(admin&&(k==='artwork'||k==='starterArtwork')){const st={value:vals[k]||''};inputs[k]=st;form.append(h('label',{},label,h('span',{class:'hint'},hint)),imagePicker(k==='artwork'?'art':'sart',st.value,u=>{st.value=u;}));continue;}
+    const IMGSLOTS={artwork:'art',starterArtwork:'sart',starterHeroImage:'shero',starterShot:'shot'};
+    if(admin&&IMGSLOTS[k]){const st={value:vals[k]||''};inputs[k]=st;form.append(h('label',{},label,h('span',{class:'hint'},hint)),imagePicker(IMGSLOTS[k],st.value,u=>{st.value=u;}));continue;}
     if(admin&&(k==='bonuses'||k==='starterBonuses')){const be=bonusEditor(k==='bonuses'?'b':'sb',vals[k]);inputs[k]=be;form.append(h('label',{},label,h('span',{class:'hint'},hint)),be.el);continue;}
     const i=rows>1?h('textarea',{rows}):h('input',{type:'text'});i.value=vals[k]||'';
     if(defs){const dv=String(defs[k]||'').replace(/\s+/g,' ').slice(0,90);i.placeholder=dv?'Default: '+dv:'(no default)';}
